@@ -1,9 +1,0 @@
-{
-  "appId": "ru.irbis.oge",
-  "appName": "Ирбис ОГЭ",
-  "webDir": "dist",
-  "bundledWebRuntime": false,
-  "android": {
-    "allowMixedContent": false
-  }
-}
