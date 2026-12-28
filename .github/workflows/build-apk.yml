@@ -13,6 +13,18 @@ jobs:
       - name: Скачать код репозитория
         uses: actions/checkout@v4
 
+      - name: Найти папку проекта
+        id: find-dir
+        run: |
+          CAP=$(find . -maxdepth 4 -name "capacitor.config.json" -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$CAP" ]; then
+            echo "Не найден capacitor.config.json! Убедись, что файлы из папки android-apk загружены в репозиторий."
+            exit 1
+          fi
+          DIR=$(dirname "$CAP")
+          echo "app_dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Найдена папка проекта: $DIR"
+
       - name: Установить Node.js 20
         uses: actions/setup-node@v4
         with:
@@ -25,12 +37,15 @@ jobs:
           java-version: '17'
 
       - name: Установить зависимости
+        working-directory: ${{ steps.find-dir.outputs.app_dir }}
         run: npm install
 
       - name: Собрать веб-версию
+        working-directory: ${{ steps.find-dir.outputs.app_dir }}
         run: npm run build
 
       - name: Подготовить Android-проект
+        working-directory: ${{ steps.find-dir.outputs.app_dir }}
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
@@ -38,7 +53,7 @@ jobs:
           npx cap sync android
 
       - name: Собрать APK
-        working-directory: android
+        working-directory: ${{ steps.find-dir.outputs.app_dir }}/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -47,4 +62,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: irbis-oge-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.find-dir.outputs.app_dir }}/android/app/build/outputs/apk/debug/app-debug.apk
